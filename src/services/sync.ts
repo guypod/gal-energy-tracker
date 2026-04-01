@@ -1,5 +1,5 @@
-import { getPendingEntries, markSynced, markSyncError } from '../db/entries'
-import { createPage } from './notion'
+import { getPendingEntries, markSynced, markSyncError, replaceCachedHistory } from '../db/entries'
+import { createPage, queryEntries, type HistoryEntry } from './notion'
 import { getSetting } from '../db/entries'
 
 const BATCH_SIZE = 10
@@ -45,7 +45,29 @@ export async function drainQueue(): Promise<void> {
         break
       }
     }
+    // After successful sync, refresh the history cache in the background
+    if (batch.length > 0) {
+      refreshHistoryCache().catch(() => {})
+    }
   } finally {
     isSyncing = false
   }
+}
+
+/** Fetch all entries from Notion and write them to the local history cache. */
+export async function refreshHistoryCache(): Promise<HistoryEntry[]> {
+  const apiKey = await getSetting('notionApiKey')
+  const dbId = await getSetting('notionDbId')
+  if (!apiKey || !dbId) return []
+
+  const all: HistoryEntry[] = []
+  let cursor: string | undefined
+  do {
+    const page = await queryEntries(apiKey, dbId, cursor)
+    all.push(...page.entries)
+    cursor = page.nextCursor ?? undefined
+  } while (cursor)
+
+  await replaceCachedHistory(all)
+  return all
 }

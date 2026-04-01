@@ -1,4 +1,4 @@
-import { db, type EnergyEntry } from './database'
+import { db, type EnergyEntry, type CachedHistoryEntry } from './database'
 
 export async function addEntry(entry: EnergyEntry): Promise<void> {
   await db.entries.add(entry)
@@ -42,4 +42,22 @@ export async function getSetting(key: string): Promise<string | undefined> {
 
 export async function setSetting(key: string, value: string): Promise<void> {
   await db.settings.put({ key, value })
+}
+
+// ── History cache ────────────────────────────────────────────────────────────
+
+export async function getCachedHistory(): Promise<CachedHistoryEntry[]> {
+  return db.historyCache.orderBy('timestamp').reverse().toArray()
+}
+
+export async function replaceCachedHistory(entries: CachedHistoryEntry[]): Promise<void> {
+  await db.transaction('rw', db.historyCache, async () => {
+    await db.historyCache.clear()
+    await db.historyCache.bulkPut(entries)
+  })
+  await setSetting('historyCacheTime', new Date().toISOString())
+}
+
+export async function getCacheAge(): Promise<string | undefined> {
+  return getSetting('historyCacheTime')
 }

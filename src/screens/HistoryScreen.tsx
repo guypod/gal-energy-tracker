@@ -1,66 +1,81 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { queryEntries, getCredentials, type HistoryEntry } from '../services/notion'
+import type { HistoryEntry } from '../services/notion'
+import { getCachedHistory, getCacheAge } from '../db/entries'
+import { refreshHistoryCache } from '../services/sync'
 
 interface Props {
   onBack: () => void
 }
 
+function timeAgo(iso: string): string {
+  const diff = Date.now() - new Date(iso).getTime()
+  const mins = Math.floor(diff / 60_000)
+  if (mins < 1) return 'just now'
+  if (mins < 60) return `${mins}m ago`
+  const hrs = Math.floor(mins / 60)
+  if (hrs < 24) return `${hrs}h ago`
+  return `${Math.floor(hrs / 24)}d ago`
+}
+
 export function HistoryScreen({ onBack }: Props) {
   const [entries, setEntries] = useState<HistoryEntry[]>([])
-  const [cursor, setCursor] = useState<string | null>(null)
-  const [loading, setLoading] = useState(false)
+  const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState('')
+  const [cacheTime, setCacheTime] = useState<string | null>(null)
   const [initialLoad, setInitialLoad] = useState(true)
   const scrollRef = useRef<HTMLDivElement>(null)
 
-  const loadPage = useCallback(async (nextCursor?: string) => {
-    setLoading(true)
-    setError('')
-    try {
-      const creds = await getCredentials()
-      if (!creds) {
-        setError('Configure Notion in Settings first.')
-        setLoading(false)
-        setInitialLoad(false)
-        return
-      }
-      const result = await queryEntries(creds.apiKey, creds.dbId, nextCursor)
-      setEntries((prev) => nextCursor ? [...prev, ...result.entries] : result.entries)
-      setCursor(result.nextCursor)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load entries.')
-    } finally {
-      setLoading(false)
+  // Load from cache on mount
+  useEffect(() => {
+    (async () => {
+      const [cached, age] = await Promise.all([getCachedHistory(), getCacheAge()])
+      setEntries(cached)
+      setCacheTime(age ?? null)
       setInitialLoad(false)
-    }
+    })()
   }, [])
 
-  useEffect(() => { loadPage() }, [loadPage])
-
-  // Infinite scroll — load more when near bottom
-  useEffect(() => {
-    const el = scrollRef.current
-    if (!el) return
-    function onScroll() {
-      if (!el || loading || !cursor) return
-      if (el.scrollTop + el.clientHeight >= el.scrollHeight - 200) {
-        loadPage(cursor)
-      }
+  const handleRefresh = useCallback(async () => {
+    setRefreshing(true)
+    setError('')
+    try {
+      const fresh = await refreshHistoryCache()
+      setEntries(fresh)
+      const age = await getCacheAge()
+      setCacheTime(age ?? null)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to refresh.')
+    } finally {
+      setRefreshing(false)
     }
-    el.addEventListener('scroll', onScroll, { passive: true })
-    return () => el.removeEventListener('scroll', onScroll)
-  }, [cursor, loading, loadPage])
+  }, [])
 
   return (
     <div className="flex flex-col h-full bg-[#FAFAF8]" style={{ maxWidth: 480, margin: '0 auto' }}>
       {/* Header */}
       <div
-        className="flex items-center gap-3 px-5 pt-14 pb-3 flex-shrink-0"
+        className="flex items-center justify-between px-5 pt-14 pb-2 flex-shrink-0"
         style={{ paddingTop: 'max(3.5rem, calc(env(safe-area-inset-top) + 1rem))' }}
       >
-        <button onClick={onBack} className="text-gray-400 text-2xl leading-none" aria-label="Back">←</button>
-        <h1 className="text-xl font-semibold text-gray-900">History</h1>
+        <div className="flex items-center gap-3">
+          <button onClick={onBack} className="text-gray-400 text-2xl leading-none" aria-label="Back">←</button>
+          <h1 className="text-xl font-semibold text-gray-900">History</h1>
+        </div>
+        <button
+          onClick={handleRefresh}
+          disabled={refreshing}
+          className="text-[13px] font-medium text-gray-400 active:opacity-60 disabled:opacity-40"
+        >
+          {refreshing ? 'Refreshing…' : 'Refresh'}
+        </button>
       </div>
+
+      {/* Cache age */}
+      {cacheTime && (
+        <p className="px-5 text-[11px] text-gray-300 mb-1">
+          Updated {timeAgo(cacheTime)}
+        </p>
+      )}
 
       {/* Error */}
       {error && (
@@ -71,12 +86,22 @@ export function HistoryScreen({ onBack }: Props) {
 
       {/* List */}
       <div ref={scrollRef} className="flex-1 overflow-y-auto px-5 pb-10">
-        {initialLoad && loading && (
+        {initialLoad && (
           <p className="text-center text-sm text-gray-400 mt-12">Loading…</p>
         )}
 
         {!initialLoad && entries.length === 0 && !error && (
-          <p className="text-center text-sm text-gray-400 mt-12">No entries yet.</p>
+          <div className="text-center mt-12">
+            <p className="text-sm text-gray-400">No entries yet.</p>
+            <button
+              onClick={handleRefresh}
+              disabled={refreshing}
+              className="mt-3 text-sm font-medium disabled:opacity-40"
+              style={{ color: '#A3C4BC' }}
+            >
+              {refreshing ? 'Loading…' : 'Load from Notion'}
+            </button>
+          </div>
         )}
 
         <div className="flex flex-col gap-3">
@@ -85,12 +110,10 @@ export function HistoryScreen({ onBack }: Props) {
           ))}
         </div>
 
-        {/* Load more spinner */}
-        {loading && !initialLoad && (
-          <p className="text-center text-sm text-gray-400 py-4">Loading more…</p>
-        )}
-        {!cursor && entries.length > 0 && !loading && (
-          <p className="text-center text-xs text-gray-300 py-4">End of history</p>
+        {entries.length > 0 && (
+          <p className="text-center text-xs text-gray-300 py-4">
+            {entries.length} entries
+          </p>
         )}
       </div>
     </div>
@@ -116,12 +139,10 @@ function EntryCard({ entry }: { entry: HistoryEntry }) {
       </div>
 
       <div className="flex-1 min-w-0">
-        {/* Date + location */}
         <p className="text-xs text-gray-400">{date}</p>
         {entry.location && (
           <p className="text-xs text-gray-300 truncate">{entry.location}</p>
         )}
-        {/* Notes */}
         {entry.notes && (
           <p className="text-sm text-gray-600 mt-1 leading-relaxed">{entry.notes}</p>
         )}
