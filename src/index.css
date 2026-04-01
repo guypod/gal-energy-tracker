@@ -1,0 +1,26 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+* {
+  -webkit-tap-highlight-color: transparent;
+  box-sizing: border-box;
+}
+
+html, body, #root {
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+}
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', sans-serif;
+  background: #FAFAF8;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Remove react-colorful's default border-radius so our wrapper controls the shape */
+.react-colorful {
+  border-radius: 50% !important;
+}

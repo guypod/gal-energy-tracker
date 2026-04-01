@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Energy Tracker — Hybrid Design</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #1a1a2e;
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', sans-serif;
+    min-height: 100vh;
+    padding: 48px 24px 64px;
+    color: white;
+  }
+
+  h1 {
+    text-align: center;
+    font-size: 28px;
+    font-weight: 300;
+    letter-spacing: 0.05em;
+    margin-bottom: 8px;
+    color: #e0e0e0;
+  }
+
+  .subtitle {
+    text-align: center;
+    font-size: 14px;
+    color: #888;
+    margin-bottom: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .design-tagline {
+    text-align: center;
+    font-size: 14px;
+    color: #666;
+    margin-bottom: 48px;
+    font-style: italic;
+  }
+
+  .phones-row {
+    display: flex;
+    gap: 32px;
+    justify-content: center;
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .phone-with-caption {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .screen-caption {
+    font-size: 11px;
+    color: #666;
+    text-align: center;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  /* iPhone shell */
+  .phone {
+    width: 320px;
+    height: 693px;
+    background: #0d0d0d;
+    border-radius: 48px;
+    padding: 14px;
+    box-shadow:
+      0 0 0 2px #333,
+      0 40px 120px rgba(0,0,0,0.8),
+      inset 0 0 0 1px #222;
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  .phone-screen {
+    width: 100%;
+    height: 100%;
+    border-radius: 36px;
+    overflow: hidden;
+    position: relative;
+    background: #FAFAF8;
+  }
+
+  /* Dynamic island */
+  .dynamic-island {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 90px;
+    height: 28px;
+    background: #0d0d0d;
+    border-radius: 20px;
+    z-index: 100;
+  }
+
+  /* ======================== */
+  /* SHARED SCREEN ELEMENTS   */
+  /* ======================== */
+
+  .screen {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: #FAFAF8;
+    position: relative;
+  }
+
+  .color-bar {
+    width: 100%;
+    height: 10px;
+    background: #A3C4BC;
+    flex-shrink: 0;
+    transition: background 0.4s ease;
+  }
+
+  .top-bar {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 18px 4px;
+    flex-shrink: 0;
+  }
+
+  .status-time {
+    font-size: 13px;
+    font-weight: 600;
+    color: #333;
+  }
+
+  .top-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .sync-badge {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    color: #888;
+  }
+
+  .sync-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+  }
+
+  .gear-icon {
+    font-size: 16px;
+    color: #bbb;
+    line-height: 1;
+  }
+
+  /* ======================== */
+  /* COLOR WHEEL              */
+  /* ======================== */
+
+  .wheel-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex-shrink: 0;
+    margin-top: 14px;
+  }
+
+  .color-wheel {
+    width: 196px;
+    height: 196px;
+    border-radius: 50%;
+    background: conic-gradient(
+      hsl(0,80%,63%), hsl(20,80%,63%), hsl(40,80%,63%), hsl(60,80%,63%),
+      hsl(80,80%,63%), hsl(100,80%,63%), hsl(120,80%,63%), hsl(140,80%,63%),
+      hsl(160,80%,63%), hsl(180,80%,63%), hsl(200,80%,63%), hsl(220,80%,63%),
+      hsl(240,80%,63%), hsl(260,80%,63%), hsl(280,80%,63%), hsl(300,80%,63%),
+      hsl(320,80%,63%), hsl(340,80%,63%), hsl(360,80%,63%)
+    );
+    position: relative;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.13);
+  }
+
+  .color-wheel::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,255,255,0.95) 12%, rgba(255,255,255,0.3) 45%, transparent 68%);
+  }
+
+  .wheel-cursor {
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    background: #A3C4BC;
+    border: 3px solid white;
+    border-radius: 50%;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.28);
+    top: 48px;
+    right: 56px;
+    z-index: 10;
+  }
+
+  .color-swatch {
+    width: 36px;
+    height: 36px;
+    background: #A3C4BC;
+    border-radius: 50%;
+    margin-top: 8px;
+    box-shadow: 0 2px 10px rgba(163,196,188,0.55);
+    border: 2.5px solid rgba(255,255,255,0.9);
+    flex-shrink: 0;
+  }
+
+  /* ======================== */
+  /* ARC ENERGY SELECTOR      */
+  /* ======================== */
+
+  .arc-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex-shrink: 0;
+    margin-top: 6px;
+    width: 100%;
+  }
+
+  .arc-label {
+    font-size: 10px;
+    font-weight: 600;
+    color: #bbb;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .arc-container {
+    position: relative;
+    width: 272px;
+    height: 148px;
+  }
+
+  .arc-container svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  .arc-center-display {
+    position: absolute;
+    top: 28px;
+    left: 50%;
+    transform: translateX(-50%);
+    text-align: center;
+    pointer-events: none;
+  }
+
+  .arc-number {
+    font-size: 38px;
+    font-weight: 200;
+    color: #A3C4BC;
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+
+  .arc-sublabel {
+    font-size: 10px;
+    color: #ccc;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-top: 1px;
+  }
+
+  /* ======================== */
+  /* LOG BUTTON               */
+  /* ======================== */
+
+  .log-btn {
+    width: calc(100% - 32px);
+    height: 52px;
+    background: #A3C4BC;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: auto 16px 24px;
+    flex-shrink: 0;
+    box-shadow: 0 4px 18px rgba(163,196,188,0.5);
+  }
+
+  .log-btn span {
+    color: white;
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+
+  /* ======================== */
+  /* NOTES BOTTOM SHEET       */
+  /* ======================== */
+
+  .notes-overlay-bg {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.18);
+    z-index: 40;
+  }
+
+  .notes-sheet {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 300px;
+    background: white;
+    border-radius: 22px 22px 0 0;
+    padding: 0 20px 28px;
+    box-shadow: 0 -6px 40px rgba(0,0,0,0.13);
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .sheet-handle {
+    width: 36px;
+    height: 4px;
+    background: #e8e8e8;
+    border-radius: 2px;
+    margin: 10px auto 16px;
+    flex-shrink: 0;
+  }
+
+  .sheet-title {
+    font-size: 17px;
+    font-weight: 500;
+    color: #1a1a1a;
+    margin-bottom: 12px;
+    flex-shrink: 0;
+  }
+
+  .sheet-input {
+    flex: 1;
+    background: #F7F7F5;
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-size: 14px;
+    color: #777;
+    font-style: italic;
+    font-family: -apple-system, sans-serif;
+    line-height: 1.5;
+    margin-bottom: 14px;
+  }
+
+  .sheet-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  .sheet-skip {
+    font-size: 14px;
+    color: #bbb;
+  }
+
+  .sheet-save {
+    background: #A3C4BC;
+    color: white;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 10px 26px;
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(163,196,188,0.4);
+  }
+
+  .cursor-blink {
+    display: inline-block;
+    width: 2px;
+    height: 14px;
+    background: #A3C4BC;
+    vertical-align: middle;
+    margin-left: 2px;
+    animation: blink 1s step-end infinite;
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+  }
+
+  /* ======================== */
+  /* SETTINGS SCREEN          */
+  /* ======================== */
+
+  .settings-section-label {
+    font-size: 10px;
+    font-weight: 600;
+    color: #bbb;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    padding: 0 2px;
+  }
+
+  .settings-card {
+    background: white;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 1px 6px rgba(0,0,0,0.06);
+    margin-bottom: 14px;
+  }
+
+  .settings-row {
+    padding: 11px 14px;
+  }
+
+  .settings-row + .settings-row {
+    border-top: 1px solid #F2F2F0;
+  }
+
+  .settings-row-label {
+    font-size: 10px;
+    color: #bbb;
+    margin-bottom: 2px;
+    letter-spacing: 0.04em;
+  }
+
+  .settings-row-value {
+    font-size: 13px;
+    color: #555;
+    font-family: 'SF Mono', 'Courier New', monospace;
+    letter-spacing: 0.04em;
+  }
+
+  .divider-section { margin-top: 20px; }
+
+</style>
+</head>
+<body>
+
+<h1>Energy Tracker</h1>
+<p class="subtitle">Hybrid Design — Calm &amp; Expressive</p>
+<p class="design-tagline">Option A aesthetic · Color bar + full wheel · Arc energy scale · Bottom sheet notes</p>
+
+<div class="phones-row">
+
+  <!-- SCREEN 1: LOG ENTRY -->
+  <div class="phone-with-caption">
+    <div class="phone">
+      <div class="dynamic-island"></div>
+      <div class="phone-screen">
+        <div class="screen">
+
+          <div class="color-bar"></div>
+
+          <div class="top-bar">
+            <div class="status-time">9:41</div>
+            <div class="top-right">
+              <div class="sync-badge">
+                <div class="sync-dot" style="background:#4CAF50;"></div>
+                <span>synced</span>
+              </div>
+              <div class="gear-icon">⚙</div>
+            </div>
+          </div>
+
+          <!-- Color Wheel -->
+          <div class="wheel-section">
+            <div class="color-wheel">
+              <div class="wheel-cursor"></div>
+            </div>
+            <div class="color-swatch"></div>
+          </div>
+
+          <!-- Arc Energy Selector -->
+          <div class="arc-section">
+            <div class="arc-label">Energy Level</div>
+            <div class="arc-container">
+              <svg viewBox="0 0 272 148" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <!-- Background track: 210° arc centered, from 255° to 465° (i.e. -105° to +105°) -->
+                <!-- cx=136, cy=148, r=112 -->
+                <!-- Start: 136 + 112*cos(255°) = 136 + 112*(-0.2588) = 107  |  148 + 112*sin(255°) = 148 - 108.2 = 39.8 -->
+                <!-- End:   136 + 112*cos(465°) = 136 + 112*cos(105°) = 136 + 112*(-0.2588) = 107 -- wait that's symmetric -->
+                <!-- Let me use 240° arc: start at 150° end at 30° going clockwise... -->
+                <!-- Actually for a bottom arc: start left (210°), sweep 240° to right (330°==-30°) -->
+                <!-- Start point (210°): x = 136 + 112*cos(210°) = 136 - 97 = 39, y = 148 + 112*sin(210°) = 148 - 56 = 92 -->
+                <!-- End point (330°): x = 136 + 112*cos(330°) = 136 + 97 = 233, y = 148 + 112*sin(330°) = 148 - 56 = 92 -->
+                <!-- Top point (270°): x = 136 + 112*cos(270°) = 136, y = 148 + 112*sin(270°) = 148 - 112 = 36 -->
+
+                <!-- Full background arc 210°→330° (240° sweep, going through 270°) -->
+                <path d="M 39 92 A 112 112 0 1 1 233 92"
+                      stroke="#EBEBEB" stroke-width="7" stroke-linecap="round" fill="none"/>
+
+                <!-- Filled arc 210°→ selected tick (7/10 = 210° + 7/10 * 240° = 210° + 168° = 378° = 18°) -->
+                <!-- At 18°: x = 136 + 112*cos(18°) = 136 + 106.5 = 242.5, y = 148 + 112*sin(18°) = 148 + 34.6 = 182.6 — that's off screen -->
+                <!-- Hmm, I need to reconsider. Let me use a simpler bottom-up arc. -->
+                <!-- Arc from bottom-left to bottom-right, opening upward -->
+                <!-- Start: (24, 130), End: (248, 130), radius 120 -->
+                <!-- At 7/10: the point along the arc -->
+                <!-- Center of arc circle: (136, 130 - sqrt(120^2 - 112^2)) = (136, 130 - 40.0) = (136, 90) -- not right -->
+                <!-- For arc from (24,130) to (248,130) with radius 120: -->
+                <!-- chord = 224, half-chord = 112, height = sqrt(120^2 - 112^2) = sqrt(14400 - 12544) = sqrt(1856) ≈ 43.1 -->
+                <!-- center = (136, 130 - 43.1) = (136, 86.9) ≈ (136, 87) -->
+                <!-- The arc spans angle: cos(half-angle) = 112/120, half-angle = arccos(0.933) ≈ 21.1°, total ≈ 158.2° — too narrow -->
+
+                <!-- Let me just use a clean approach with known coordinates -->
+                <!-- Arc: viewBox 272x148, center (136, 148), radius 112 -->
+                <!-- Start angle: 200° (left side), End angle: 340° (right side), sweep: 140° -->
+                <!-- That's too narrow for good UX -->
+
+                <!-- Better: center at bottom, radius large -->
+                <!-- Center (136, 160), radius 125 -->
+                <!-- Start: 210°, End: 330°, sweep: 120° -->
+
+                <!-- OK let me just hardcode specific points I know work visually -->
+                <!-- Using: center (136, 155), r=118 -->
+                <!-- 210°: x=136+118*cos(210°)=136-102.1=33.9, y=155+118*sin(210°)=155-59=96 -->
+                <!-- 270°: x=136, y=155-118=37 -->
+                <!-- 330°: x=136+118*cos(330°)=136+102.1=238.1, y=155+118*sin(330°)=155-59=96 -->
+
+                <!-- Background full track -->
+                <path d="M 34 96 A 118 118 0 0 1 238 96"
+                      stroke="#EBEBEB" stroke-width="7" stroke-linecap="round" fill="none"/>
+
+                <!-- Filled portion: 7/10 of 120° span = 84° from start (210°) = at 294° -->
+                <!-- 294°: x=136+118*cos(294°)=136+118*0.4067=136+48=184, y=155+118*sin(294°)=155+118*(-0.9135)=155-107.8=47.2 -->
+                <path d="M 34 96 A 118 118 0 0 1 184 47"
+                      stroke="#A3C4BC" stroke-width="7" stroke-linecap="round" fill="none"/>
+
+                <!-- 10 tick marks evenly spaced along 120° arc from 210° to 330° -->
+                <!-- Each tick is at angle: 210° + (i * 120/9) for i=0..9 -->
+                <!-- i=0: 210°, i=1: 223.3°, i=2: 236.7°, i=3: 250°, i=4: 263.3°, i=5: 276.7°, i=6: 290°, i=7: 303.3°, i=8: 316.7°, i=9: 330° -->
+
+                <!-- Helper: for angle a, outer point at r=118: (136+118*cos(a), 155+118*sin(a)) -->
+                <!--         inner point at r=108: (136+108*cos(a), 155+108*sin(a)) -->
+
+                <!-- i=0: 210° cos=-0.866, sin=-0.5: outer(34,96) inner(43,101) -->
+                <line x1="34" y1="96" x2="43" y2="101" stroke="#D0D0D0" stroke-width="1.5" stroke-linecap="round"/>
+                <!-- i=1: 223.3° cos=-0.727, sin=-0.686: outer(50,84) inner(58,81) -->
+                <line x1="50" y1="74" x2="58" y2="81" stroke="#D0D0D0" stroke-width="1.5" stroke-linecap="round"/>
+                <!-- i=2: 236.7° cos=-0.549, sin=-0.835: outer(71,57) inner(77,66) -->
+                <line x1="71" y1="57" x2="77" y2="66" stroke="#D0D0D0" stroke-width="1.5" stroke-linecap="round"/>
+                <!-- i=3: 250° cos=-0.342, sin=-0.940: outer(96,43) inner(99,53) -->
+                <line x1="96" y1="43" x2="99" y2="53" stroke="#D0D0D0" stroke-width="1.5" stroke-linecap="round"/>
+                <!-- i=4: 263.3° cos=-0.117, sin=-0.993: outer(122,38) inner(123,48) -->
+                <line x1="122" y1="38" x2="123" y2="48" stroke="#D0D0D0" stroke-width="1.5" stroke-linecap="round"/>
+                <!-- i=5: 276.7° cos=0.117, sin=-0.993: outer(150,38) inner(149,48) -->
+                <line x1="150" y1="38" x2="149" y2="48" stroke="#D0D0D0" stroke-width="1.5" stroke-linecap="round"/>
+                <!-- i=6: 290° cos=0.342, sin=-0.940: outer(176,43) inner(173,53) — this is our selected tick -->
+                <line x1="176" y1="43" x2="173" y2="53" stroke="#A3C4BC" stroke-width="2.5" stroke-linecap="round"/>
+                <!-- i=7: 303.3° cos=0.549, sin=-0.835: outer(201,57) inner(195,66) -->
+                <line x1="201" y1="57" x2="195" y2="66" stroke="#D0D0D0" stroke-width="1.5" stroke-linecap="round"/>
+                <!-- i=8: 316.7° cos=0.727, sin=-0.686: outer(222,74) inner(215,81) -->
+                <line x1="222" y1="74" x2="215" y2="81" stroke="#D0D0D0" stroke-width="1.5" stroke-linecap="round"/>
+                <!-- i=9: 330° cos=0.866, sin=-0.5: outer(238,96) inner(229,101) -->
+                <line x1="238" y1="96" x2="229" y2="101" stroke="#D0D0D0" stroke-width="1.5" stroke-linecap="round"/>
+
+                <!-- Selected dot at 7/10 position (i=6, 290°) -->
+                <circle cx="184" cy="47" r="7" fill="#A3C4BC" stroke="white" stroke-width="2.5"/>
+
+                <!-- End-cap labels -->
+                <text x="22" y="112" font-size="10" fill="#ccc" font-family="-apple-system,sans-serif" text-anchor="middle">1</text>
+                <text x="250" y="112" font-size="10" fill="#ccc" font-family="-apple-system,sans-serif" text-anchor="middle">10</text>
+              </svg>
+
+              <!-- Large number in the center of the arc -->
+              <div class="arc-center-display">
+                <div class="arc-number">7</div>
+                <div class="arc-sublabel">/ 10</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Spacer -->
+          <div style="flex:1;"></div>
+
+          <!-- Log Button -->
+          <div class="log-btn" style="width:calc(100% - 32px); margin-bottom:24px; margin-left:16px; margin-right:16px; flex-shrink:0;">
+            <span>Log it</span>
+          </div>
+
+        </div>
+      </div>
+    </div>
+    <div class="screen-caption">Log Entry</div>
+  </div>
+
+  <!-- SCREEN 2: NOTES MODAL -->
+  <div class="phone-with-caption">
+    <div class="phone">
+      <div class="dynamic-island"></div>
+      <div class="phone-screen">
+        <div class="screen">
+
+          <div class="color-bar"></div>
+
+          <div class="top-bar">
+            <div class="status-time">9:41</div>
+            <div class="top-right">
+              <div class="sync-badge">
+                <div class="sync-dot" style="background:#FF9800;"></div>
+                <span>1 pending</span>
+              </div>
+              <div class="gear-icon">⚙</div>
+            </div>
+          </div>
+
+          <!-- Dimmed content behind -->
+          <div style="display:flex; flex-direction:column; align-items:center; flex:1; opacity:0.35; pointer-events:none;">
+            <div class="wheel-section">
+              <div class="color-wheel" style="width:176px;height:176px;">
+                <div class="wheel-cursor"></div>
+              </div>
+              <div class="color-swatch" style="width:28px;height:28px; margin-top:6px;"></div>
+            </div>
+            <div class="arc-section" style="margin-top:8px;">
+              <div class="arc-label">Energy Level</div>
+              <div class="arc-container" style="width:240px; height:130px;">
+                <svg viewBox="0 0 272 148" fill="none">
+                  <path d="M 34 96 A 118 118 0 0 1 238 96" stroke="#EBEBEB" stroke-width="7" stroke-linecap="round" fill="none"/>
+                  <path d="M 34 96 A 118 118 0 0 1 184 47" stroke="#A3C4BC" stroke-width="7" stroke-linecap="round" fill="none"/>
+                  <circle cx="184" cy="47" r="7" fill="#A3C4BC" stroke="white" stroke-width="2.5"/>
+                </svg>
+                <div class="arc-center-display">
+                  <div class="arc-number">7</div>
+                  <div class="arc-sublabel">/ 10</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dim overlay -->
+          <div class="notes-overlay-bg"></div>
+
+          <!-- Bottom sheet -->
+          <div class="notes-sheet">
+            <div class="sheet-handle"></div>
+            <div class="sheet-title">Anything on your mind?</div>
+            <div class="sheet-input">
+              Feeling steady, had a good morning run...<span class="cursor-blink"></span>
+            </div>
+            <div class="sheet-actions">
+              <div class="sheet-skip">Skip</div>
+              <div class="sheet-save">Save</div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+    <div class="screen-caption">Notes (bottom sheet)</div>
+  </div>
+
+  <!-- SCREEN 3: SETTINGS -->
+  <div class="phone-with-caption">
+    <div class="phone">
+      <div class="dynamic-island"></div>
+      <div class="phone-screen">
+        <div style="height:100%; background:#FAFAF8; display:flex; flex-direction:column; padding:52px 18px 24px;">
+
+          <div style="font-size:22px; font-weight:600; color:#1a1a1a; margin-bottom:28px;">Settings</div>
+
+          <div class="settings-section-label">Notion Integration</div>
+          <div class="settings-card">
+            <div class="settings-row">
+              <div class="settings-row-label">API Key</div>
+              <div class="settings-row-value">secret_••••••••••••••••••</div>
+            </div>
+            <div class="settings-row">
+              <div class="settings-row-label">Database ID</div>
+              <div class="settings-row-value">a1b2c3d4••••••••••••</div>
+            </div>
+          </div>
+
+          <div style="background:#A3C4BC; border-radius:11px; padding:12px; text-align:center; font-size:14px; font-weight:600; color:white; margin-bottom:7px; box-shadow: 0 3px 12px rgba(163,196,188,0.4);">
+            Test Connection
+          </div>
+          <div style="font-size:12px; color:#4CAF50; text-align:center; margin-bottom:24px; font-weight:500;">✓ Connected successfully</div>
+
+          <div class="settings-section-label divider-section">Sync Status</div>
+          <div class="settings-card">
+            <div class="settings-row" style="display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-size:13px; color:#555;">Pending entries</span>
+              <span style="font-size:13px; color:#A3C4BC; font-weight:700;">3</span>
+            </div>
+            <div class="settings-row" style="display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-size:13px; color:#555;">Last synced</span>
+              <span style="font-size:12px; color:#bbb;">2 min ago</span>
+            </div>
+          </div>
+          <div style="background:#F0F0EE; border-radius:11px; padding:12px; text-align:center; font-size:14px; font-weight:600; color:#999;">
+            Sync Now
+          </div>
+
+        </div>
+      </div>
+    </div>
+    <div class="screen-caption">Settings</div>
+  </div>
+
+</div>
+
+</body>
+</html>
