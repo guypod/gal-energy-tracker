@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { v4 as uuidv4 } from 'uuid'
+import { motion, AnimatePresence } from 'framer-motion'
 import { ColorWheel } from '../components/ColorWheel'
 import { EnergyArc } from '../components/EnergyArc'
 import { LogButton } from '../components/LogButton'
@@ -25,10 +26,15 @@ export function LogEntryScreen({ onOpenSettings }: Props) {
   const [energy, setEnergy] = useState<number | null>(null)
   const [notesOpen, setNotesOpen] = useState(false)
   const [pendingId, setPendingId] = useState<string | null>(null)
-  const [saved, setSaved] = useState(false)
+  const [toast, setToast] = useState<{ message: string; ok: boolean } | null>(null)
 
   const { pendingCount, refresh } = useSync()
   const { success } = useHaptics()
+
+  function showToast(message: string, ok: boolean) {
+    setToast({ message, ok })
+    setTimeout(() => setToast(null), 3000)
+  }
 
   function handleColorChange(hex: string, newHue: number) {
     setColorHex(hex)
@@ -42,16 +48,20 @@ export function LogEntryScreen({ onOpenSettings }: Props) {
     const id = uuidv4()
     const timestamp = nowISO()
 
-    await addEntry({ id, timestamp, colorHex, energyLevel: energy, synced: false, retryCount: 0 })
-    setPendingId(id)
-    setNotesOpen(true)
+    try {
+      await addEntry({ id, timestamp, colorHex, energyLevel: energy, synced: false, retryCount: 0 })
+      setPendingId(id)
+      setNotesOpen(true)
 
-    // Capture location in the background — doesn't block entry flow
-    getCurrentLocation().then(async (loc) => {
-      if (!loc) return
-      const label = await reverseGeocode(loc.latitude, loc.longitude)
-      await updateLocation(id, loc.latitude, loc.longitude, label)
-    })
+      // Capture location in the background — doesn't block entry flow
+      getCurrentLocation().then(async (loc) => {
+        if (!loc) return
+        const label = await reverseGeocode(loc.latitude, loc.longitude)
+        await updateLocation(id, loc.latitude, loc.longitude, label)
+      })
+    } catch {
+      showToast('Failed to save entry', false)
+    }
   }
 
   async function finishEntry(notes?: string) {
@@ -61,8 +71,7 @@ export function LogEntryScreen({ onOpenSettings }: Props) {
     setNotesOpen(false)
     setPendingId(null)
     setEnergy(null)
-    setSaved(true)
-    setTimeout(() => setSaved(false), 2000)
+    showToast('Entry logged', true)
     await refresh()
     drainQueue()
   }
@@ -83,12 +92,6 @@ export function LogEntryScreen({ onOpenSettings }: Props) {
         </div>
       </div>
 
-      {saved && (
-        <div className="mx-5 mb-1 py-2 px-4 rounded-xl bg-green-50 text-green-600 text-sm font-medium text-center">
-          ✓ Entry saved
-        </div>
-      )}
-
       {/* Main content */}
       <div className="flex flex-col items-center flex-1 px-5 overflow-hidden justify-around py-2">
         <ColorWheel hue={hue} onChange={handleColorChange} />
@@ -101,6 +104,30 @@ export function LogEntryScreen({ onOpenSettings }: Props) {
       </div>
 
       <NotesSheet open={notesOpen} onSave={(notes) => finishEntry(notes)} onSkip={() => finishEntry()} />
+
+      {/* Toast — fixed position, doesn't affect layout */}
+      <AnimatePresence>
+        {toast && (
+          <motion.div
+            className="fixed left-0 right-0 flex justify-center z-[60]"
+            style={{ top: 'max(3.5rem, calc(env(safe-area-inset-top) + 2rem))' }}
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+            transition={{ duration: 0.25 }}
+          >
+            <div
+              className={`px-5 py-3 rounded-2xl text-sm font-semibold shadow-lg ${
+                toast.ok
+                  ? 'bg-green-50 text-green-700 shadow-green-100'
+                  : 'bg-red-50 text-red-600 shadow-red-100'
+              }`}
+            >
+              {toast.ok ? '✓' : '✗'} {toast.message}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   )
 }
