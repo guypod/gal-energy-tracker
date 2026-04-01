@@ -73,7 +73,7 @@ export function LogEntryScreen({ onOpenSettings }: Props) {
     setEnergy(null)
     showToast('Entry logged', true)
     await refresh()
-    drainQueue()
+    drainQueue().then(() => refresh())
   }
 
   return (
