@@ -26,7 +26,7 @@ export function ColorWheel({ hue, onChange }: Props) {
 
   return (
     <div className="flex flex-col items-center gap-3">
-      <Wheel color={hsva} onChange={handleChange} width={220} height={220} />
+      <Wheel color={hsva} onChange={handleChange} width={200} height={200} />
       {/* Swatch */}
       <div
         className="w-9 h-9 rounded-full border-2 border-white shadow-md transition-colors duration-300"

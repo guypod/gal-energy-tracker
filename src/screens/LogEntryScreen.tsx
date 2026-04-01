@@ -90,7 +90,7 @@ export function LogEntryScreen({ onOpenSettings }: Props) {
       )}
 
       {/* Main content */}
-      <div className="flex flex-col items-center flex-1 px-5 overflow-hidden justify-evenly">
+      <div className="flex flex-col items-center flex-1 px-5 overflow-hidden justify-around py-2">
         <ColorWheel hue={hue} onChange={handleColorChange} />
         <EnergyArc value={energy} hue={hue} colorHex={colorHex} onChange={setEnergy} />
       </div>

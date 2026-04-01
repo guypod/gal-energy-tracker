@@ -117,8 +117,8 @@ export function EnergyArc({ value, colorHex, onChange }: Props) {
           <text x={polar(END_DEG, R + 14).x} y={polar(END_DEG, R + 14).y + 4} fontSize={10} fill="#C0C0C0" fontFamily="-apple-system,sans-serif" textAnchor="middle">10</text>
         </svg>
 
-        {/* Centre number */}
-        <div className="absolute inset-0 flex flex-col items-center justify-start" style={{ paddingTop: 28 }}>
+        {/* Centre number — pointer-events:none so clicks pass through to the SVG */}
+        <div className="absolute inset-0 flex flex-col items-center justify-start" style={{ paddingTop: 58, pointerEvents: 'none' }}>
           <span
             className="text-4xl font-extralight leading-none tracking-tight transition-colors duration-300"
             style={{ color: value != null ? colorHex : '#D4D4D4' }}
