@@ -7,10 +7,11 @@ import { Client } from '@notionhq/client'
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' })
 
-  const { action, apiKey, dbId, entry } = req.body as {
-    action: 'verify' | 'createPage' | 'setupSchema'
+  const { action, apiKey, dbId, entry, cursor } = req.body as {
+    action: 'verify' | 'createPage' | 'setupSchema' | 'queryEntries'
     apiKey: string
     dbId: string
+    cursor?: string
     entry?: {
       id: string
       timestamp: string
@@ -85,6 +86,32 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         },
       })
       return res.status(200).json({ ok: true })
+    }
+
+    if (action === 'queryEntries') {
+      const response = await notion.databases.query({
+        database_id: dbId,
+        page_size: 100,
+        ...(cursor ? { start_cursor: cursor } : {}),
+        sorts: [{ property: 'Timestamp', direction: 'descending' }],
+      })
+
+      const entries = response.results.map((page: any) => {
+        const p = page.properties
+        return {
+          id: page.id,
+          timestamp: p.Timestamp?.date?.start ?? null,
+          energyLevel: p['Energy Level']?.number ?? null,
+          colorHex: p.Color?.rich_text?.[0]?.plain_text ?? null,
+          notes: p.Notes?.rich_text?.[0]?.plain_text ?? '',
+          location: p.Location?.rich_text?.[0]?.plain_text ?? '',
+        }
+      })
+
+      return res.status(200).json({
+        entries,
+        nextCursor: response.has_more ? response.next_cursor : null,
+      })
     }
 
     return res.status(400).json({ error: 'Unknown action' })

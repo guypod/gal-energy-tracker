@@ -30,6 +30,25 @@ export async function setupSchema(apiKey: string, dbId: string): Promise<void> {
   await post({ action: 'setupSchema', apiKey, dbId })
 }
 
+export interface HistoryEntry {
+  id: string
+  timestamp: string | null
+  energyLevel: number | null
+  colorHex: string | null
+  notes: string
+  location: string
+}
+
+export interface QueryResult {
+  entries: HistoryEntry[]
+  nextCursor: string | null
+}
+
+export async function queryEntries(apiKey: string, dbId: string, cursor?: string): Promise<QueryResult> {
+  const res = await post({ action: 'queryEntries', apiKey, dbId, cursor })
+  return res.json() as Promise<QueryResult>
+}
+
 export async function getCredentials(): Promise<{ apiKey: string; dbId: string } | null> {
   const [apiKey, dbId] = await Promise.all([getSetting('notionApiKey'), getSetting('notionDbId')])
   if (!apiKey || !dbId) return null

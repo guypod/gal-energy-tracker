@@ -15,12 +15,13 @@ import { useHaptics } from '../hooks/useHaptics'
 
 interface Props {
   onOpenSettings: () => void
+  onOpenHistory: () => void
 }
 
 const DEFAULT_HEX = '#A3C4BC'
 const DEFAULT_HUE = 165
 
-export function LogEntryScreen({ onOpenSettings }: Props) {
+export function LogEntryScreen({ onOpenSettings, onOpenHistory }: Props) {
   const [colorHex, setColorHex] = useState(DEFAULT_HEX)
   const [hue, setHue] = useState(DEFAULT_HUE)
   const [energy, setEnergy] = useState<number | null>(null)
@@ -83,9 +84,9 @@ export function LogEntryScreen({ onOpenSettings }: Props) {
 
       {/* Header */}
       <div className="flex items-center justify-between px-5 pt-3 pb-1 flex-shrink-0">
-        <span className="text-[13px] font-semibold text-gray-700">
-          {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-        </span>
+        <button onClick={onOpenHistory} className="text-[13px] font-medium text-gray-400 active:opacity-60" aria-label="History">
+          History
+        </button>
         <div className="flex items-center gap-3">
           <SyncBadge pendingCount={pendingCount} />
           <button onClick={onOpenSettings} className="text-gray-400 text-lg leading-none" aria-label="Settings">⚙</button>
