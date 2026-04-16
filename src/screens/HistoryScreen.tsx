@@ -84,6 +84,9 @@ export function HistoryScreen({ onBack }: Props) {
         </div>
       )}
 
+      {/* Colour strip */}
+      {entries.length > 0 && <ColorStrip entries={entries} />}
+
       {/* List */}
       <div ref={scrollRef} className="flex-1 overflow-y-auto px-5 pb-10">
         {initialLoad && (
@@ -115,6 +118,65 @@ export function HistoryScreen({ onBack }: Props) {
             {entries.length} entries
           </p>
         )}
+      </div>
+    </div>
+  )
+}
+
+function ColorStrip({ entries }: { entries: HistoryEntry[] }) {
+  const valid = [...entries]
+    .filter(e => e.timestamp && e.colorHex)
+    .sort((a, b) => new Date(a.timestamp!).getTime() - new Date(b.timestamp!).getTime())
+
+  if (valid.length === 0) return null
+
+  // Collect month boundary labels
+  const monthLabels: { index: number; label: string }[] = []
+  let lastMonthKey = ''
+  valid.forEach((entry, i) => {
+    const d = new Date(entry.timestamp!)
+    const key = `${d.getFullYear()}-${d.getMonth()}`
+    if (key !== lastMonthKey) {
+      lastMonthKey = key
+      monthLabels.push({
+        index: i,
+        label: d.toLocaleDateString('en-GB', { month: 'short', year: '2-digit' }),
+      })
+    }
+  })
+
+  // Segment width: shrink for large datasets, min 4px
+  const segW = Math.max(4, Math.min(14, Math.floor(340 / valid.length)))
+  const totalW = valid.length * segW
+
+  return (
+    <div className="px-5 pb-3 flex-shrink-0">
+      <p className="text-[11px] text-gray-400 mb-1.5">Colour timeline</p>
+      <div className="overflow-x-auto">
+        <div style={{ width: totalW, minWidth: '100%' }}>
+          {/* Colour bar */}
+          <div className="flex rounded-xl overflow-hidden" style={{ height: 36 }}>
+            {valid.map(entry => (
+              <div
+                key={entry.id}
+                style={{ backgroundColor: entry.colorHex ?? '#ccc', width: segW, flexShrink: 0 }}
+                title={entry.timestamp ? new Date(entry.timestamp).toLocaleDateString('en-GB') : ''}
+              />
+            ))}
+          </div>
+          {/* Month labels */}
+          <div className="relative" style={{ height: 16, marginTop: 3 }}>
+            {monthLabels.map(({ index, label }) => (
+              <span
+                key={label}
+                className="absolute text-[9px] text-gray-300 whitespace-nowrap leading-none"
+                style={{ left: index * segW }}
+              >
+                {label}
+              </span>
+            ))}
+          </div>
+        </div>
       </div>
     </div>
   )
